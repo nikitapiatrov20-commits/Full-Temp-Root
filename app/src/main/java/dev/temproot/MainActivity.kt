@@ -124,9 +124,9 @@ private fun loadKernelProfiles(context: android.content.Context): List<KernelPro
     }
 }
 
-private fun matchKernelProfile(report: DeviceReport, profiles: List<KernelProfile>): KernelProfile? =
-    profiles.firstOrNull { profile ->
-        report.kernel.startsWith(profile.release)
+private fun matchKernelProfiles(report: DeviceReport, profiles: List<KernelProfile>): List<KernelProfile> =
+    profiles.filter { profile ->
+        report.kernel == profile.release || report.kernel.startsWith(profile.release + "-")
     }
 
 
@@ -170,7 +170,7 @@ private fun TempRootApp(report: DeviceReport, logs: List<LogEntry>, profiles: Li
                 Spacer(Modifier.weight(1f))
                 Surface(color = Panel, shape = RoundedCornerShape(50),
                     border = androidx.compose.foundation.BorderStroke(1.dp, Stroke)) {
-                    Text("0.8", Modifier.padding(horizontal = 13.dp, vertical = 6.dp), color = Muted)
+                    Text("0.9", Modifier.padding(horizontal = 13.dp, vertical = 6.dp), color = Muted)
                 }
             }
         },
@@ -255,25 +255,29 @@ private fun HomeScreen(report: DeviceReport, profiles: List<KernelProfile>, onRe
 
 @Composable
 private fun KernelProfileCard(report: DeviceReport, profiles: List<KernelProfile>) {
-    val matched = matchKernelProfile(report, profiles)
+    val matched = matchKernelProfiles(report, profiles)
     val rootMyAndroidCount = profiles.count { it.source == "Root My Android" }
     val sesameCount = profiles.count { it.source == "Sesame" }
     val uniqueCount = profiles.map { it.release }.distinct().size
+    val matchedSources = matched.map { it.source }.distinct()
     Surface(color = Panel, shape = RoundedCornerShape(20.dp),
         border = androidx.compose.foundation.BorderStroke(1.dp, Stroke)) {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("Каталог профилей ядер", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-            if (matched != null) {
-                Text("Найдено совпадение версии ядра", color = Accent, fontWeight = FontWeight.SemiBold)
-                Text("${matched.kernelVersion} · ${matched.profileFile}", color = Color.White)
-                Text("Источник: ${matched.source}", color = Muted, style = MaterialTheme.typography.bodySmall)
+            if (matched.isNotEmpty()) {
+                Text("Найдены совпадения версии ядра", color = Accent, fontWeight = FontWeight.SemiBold)
+                Text("${matched.first().kernelVersion} · ${matched.size} записей", color = Color.White)
+                Text("Источники: ${matchedSources.joinToString(" · ")}", color = Muted, style = MaterialTheme.typography.bodySmall)
+                matched.forEach { profile ->
+                    Text("• ${profile.source}: ${profile.profileFile}", color = Muted, style = MaterialTheme.typography.bodySmall)
+                }
             } else {
                 Text("Точного совпадения сборки ядра нет", color = Warning, fontWeight = FontWeight.SemiBold)
                 Text("Текущая версия: ${report.kernel}", color = Muted, style = MaterialTheme.typography.bodySmall)
             }
             Text("Всего записей: ${profiles.size}", color = Color.White, fontWeight = FontWeight.SemiBold)
             Text("Root My Android: $rootMyAndroidCount · Sesame: $sesameCount", color = Muted)
-            Text("Уникальных имён профилей: $uniqueCount", color = Muted)
+            Text("Уникальных release ядер: $uniqueCount", color = Muted)
             Text("Каталог содержит метаданные. Совместимость с root не подтверждена.",
                 color = Warning, style = MaterialTheme.typography.bodySmall)
         }
@@ -472,7 +476,7 @@ private fun MoreScreen(modifier: Modifier = Modifier) {
         Surface(color = Panel, shape = RoundedCornerShape(20.dp),
             border = androidx.compose.foundation.BorderStroke(1.dp, Stroke)) {
             Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("TempRoot 0.8", fontWeight = FontWeight.Bold)
+                Text("TempRoot 0.9", fontWeight = FontWeight.Bold)
                 Text("KernelSU ecosystem first · диагностика · TK · Fix Center", color = Muted)
                 Text("Поддержка KernelSU, KernelSU Next и SukiSU Ultra планируется через официальные совместимые интерфейсы.",
                     color = Muted, style = MaterialTheme.typography.bodySmall)
